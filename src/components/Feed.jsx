@@ -7,7 +7,7 @@ const Feed = () => {
   const [selectedCategory, setSelectedCategory] = useState("New");
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,7 +23,7 @@ const Feed = () => {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [selectedCategory]);
+  }, [selectedCategory, retry]);
 
   return (
     <Stack sx={{ flexDirection: { xs: "column", md: "row" }, minHeight: "90vh" }}>
@@ -37,7 +37,7 @@ const Feed = () => {
         <Typography variant="h4" fontWeight="bold" mb={2} sx={{ color: "white" }}>
           {selectedCategory} <span style={{ color: "#9b8cff" }}>videos</span>
         </Typography>
-        {error ? <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setSelectedCategory((v) => v)}>Retry</Button>}>{error}</Alert> :
+        {error ? <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setRetry((value) => value + 1)}>Retry</Button>}>{error}</Alert> :
           <Videos videos={videos} loading={loading} />}
       </Box>
     </Stack>
