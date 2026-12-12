@@ -7,22 +7,26 @@ const Feed = () => {
   const [selectedCategory, setSelectedCategory] = useState("New");
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");\n  const [retry, setRetry] = useState(0);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
     let active = true;
     setLoading(true);
     setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(selectedCategory)}`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(selectedCategory)}&type=video`)
       .then((data) => {
         if (active) setVideos(Array.isArray(data?.items) ? data.items : []);
       })
       .catch((err) => {
         if (active) setError(err.message || "Unable to load videos.");
       })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; controller.abort(); };
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedCategory, retry]);
 
   return (
@@ -37,8 +41,13 @@ const Feed = () => {
         <Typography variant="h4" fontWeight="bold" mb={2} sx={{ color: "white" }}>
           {selectedCategory} <span style={{ color: "#9b8cff" }}>videos</span>
         </Typography>
-        {error ? <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setRetry((value) => value + 1)}>Retry</Button>}>{error}</Alert> :
-          <Videos videos={videos} loading={loading} />}
+        {error ? (
+          <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setRetry((value) => value + 1)}>Retry</Button>}>
+            {error}
+          </Alert>
+        ) : (
+          <Videos videos={videos} loading={loading} />
+        )}
       </Box>
     </Stack>
   );
