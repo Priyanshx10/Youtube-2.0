@@ -13,17 +13,21 @@ const VideoDetails = () => {
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     Promise.all([
-      fetchFromAPI(`video?id=${encodeURIComponent(id)}&part=snippet,statistics,contentDetails`),
-      fetchFromAPI(`search?part=snippet&relatedToVideoId=${encodeURIComponent(id)}&type=video`)
+      fetchFromAPI(`videos?id=${encodeURIComponent(id)}&part=snippet,statistics,contentDetails`),
+      fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(id)}&type=video`)
     ]).then(([details, suggestions]) => {
       if (active) {
         setVideo(details?.items?.[0] || null);
         setRelated(Array.isArray(suggestions?.items) ? suggestions.items : []);
       }
-    }).catch((err) => { if (active) setError(err.message || "Unable to load this video."); })
-      .finally(() => { if (active) setLoading(false); });
+    }).catch((err) => {
+      if (active) setError(err.message || "Unable to load this video.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, [id]);
 
@@ -42,14 +46,17 @@ const VideoDetails = () => {
       <Typography color="#bbb" mt={2} sx={{ whiteSpace: "pre-wrap" }}>{snippet.description}</Typography>
     </Box>
     <Box flex={1} minWidth={260}>
-      <Typography color="white" variant="h6" mb={2}>Up next</Typography>
-      {related.map((item) => <Box key={item.id?.videoId} mb={2}>
-        <Link to={`/video/${item.id?.videoId}`} style={{ color: "white" }}>
-          <img src={item.snippet?.thumbnails?.medium?.url} alt="" style={{ width: "100%", borderRadius: 8 }} />
-          <Typography color="white" fontWeight={600}>{item.snippet?.title}</Typography>
-          <Typography color="#999" variant="body2">{item.snippet?.channelTitle}</Typography>
-        </Link>
-      </Box>)}
+      <Typography color="white" variant="h6" mb={2}>More videos</Typography>
+      {related.map((item) => {
+        const videoId = item.id?.videoId || item.id;
+        return <Box key={videoId} mb={2}>
+          <Link to={`/video/${videoId}`} style={{ color: "white" }}>
+            <img src={item.snippet?.thumbnails?.medium?.url} alt="" loading="lazy" style={{ width: "100%", borderRadius: 8 }} />
+            <Typography color="white" fontWeight={600}>{item.snippet?.title}</Typography>
+            <Typography color="#999" variant="body2">{item.snippet?.channelTitle}</Typography>
+          </Link>
+        </Box>;
+      })}
     </Box>
   </Stack>;
 };
