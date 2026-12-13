@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
   }
 
   const rawPath = Array.isArray(req.query.path) ? req.query.path.join("/") : String(req.query.path || "");
-  const endpoint = rawPath.replace(/^\\/+|\\/+$/g, "");
+  const endpoint = rawPath.replace(/^\/+|\/+$/g, "");
   if (!ALLOWED_ENDPOINTS.has(endpoint)) {
     return res.status(404).json({ error: "Unsupported video API endpoint." });
   }
