@@ -1,58 +1,59 @@
 import React, { useEffect, useState } from "react";
-import { Box, Stack, Typography } from "@mui/material";
-
+import { Box } from "@mui/material";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
-import { Videos } from ".";
-import { Sidebar } from ".";
+import { Videos, Sidebar } from ".";
 
 const Feed = () => {
   const [selectedCategory, setSelectedCategory] = useState("New");
   const [videos, setVideos] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     setVideos(null);
-
-    fetchFromAPI(`search?part=snippet&q=${selectedCategory}`).then((data) =>
-      setVideos(data.items)
-    );
+    setError("");
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(selectedCategory)}`)
+      .then((data) => {
+        if (active) setVideos(Array.isArray(data?.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (active) {
+          setVideos([]);
+          setError("We couldn't load videos right now. Check your connection or API configuration and try again.");
+        }
+      });
+    return () => { active = false; };
   }, [selectedCategory]);
 
+  const retry = () => {
+    setVideos(null);
+    setError("");
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(selectedCategory)}`)
+      .then((data) => setVideos(Array.isArray(data?.items) ? data.items : []))
+      .catch(() => {
+        setVideos([]);
+        setError("Still unable to load videos. Please try again in a moment.");
+      });
+  };
+
   return (
-    <Stack sx={{ flexDirection: { sx: "column", md: "row" } }}>
-      <Box
-        sx={{
-          height: { sx: "auto", md: "92vh" },
-          borderRight: "1px solid #3d3d3d",
-          px: { sx: 0, md: 2 },
-        }}
-      >
-        <Sidebar
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-        />
-
-        <Typography
-          className="copyright"
-          variant="body2"
-          sx={{ mt: 1.5, color: "#fff" }}
-        >
-          Copyright © 2025 PR-CONNECT
-        </Typography>
-      </Box>
-
-      <Box p={2} sx={{ overflowY: "auto", height: "90vh", flex: 2 }}>
-        <Typography
-          variant="h4"
-          fontWeight="bold"
-          mb={2}
-          sx={{ color: "white" }}
-        >
-          {selectedCategory} <span style={{ color: "#FC1503" }}>videos</span>
-        </Typography>
-
-        <Videos videos={videos} />
-      </Box>
-    </Stack>
+    <section className="feed-page">
+      <div className="feed-intro">
+        <div>
+          <p className="eyebrow">YOUR NEXT FAVORITE VIDEO STARTS HERE</p>
+          <h1>Explore <span>what moves you.</span></h1>
+          <p className="feed-subtitle">A world of ideas, stories and inspiration — picked for your curiosity.</p>
+        </div>
+        <div className="intro-orbit" aria-hidden="true"><span>▶</span></div>
+      </div>
+      <Sidebar selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />
+      <div className="section-heading">
+        <div><p className="eyebrow">CURATED FOR YOU</p><h2>{selectedCategory} <span>videos</span></h2></div>
+        <span className="section-note">Fresh things to watch</span>
+      </div>
+      {error ? <div className="error-panel" role="alert"><strong>Something interrupted your stream</strong><p>{error}</p><button onClick={retry} className="primary-button">Try again</button></div> : <Videos videos={videos} />}
+      <Box className="site-footer">© {new Date().getFullYear()} Steamora. Made for the curious.</Box>
+    </section>
   );
 };
 
