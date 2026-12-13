@@ -7,7 +7,7 @@ const SearchFeed = () => {
   const [videos, setVideos] = useState(null);
   const [error, setError] = useState("");
   const { searchTerm = "" } = useParams();
-  const query = decodeURIComponent(searchTerm);
+  const query = searchTerm;
 
   useEffect(() => {
     let active = true;
