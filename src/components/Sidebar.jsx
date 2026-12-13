@@ -1,43 +1,21 @@
 import React from "react";
-import { Stack } from "@mui/material";
-
 import { categories } from "../utils/constant";
 
 const Categories = ({ selectedCategory, setSelectedCategory }) => (
-  <Stack
-    direction="row"
-    sx={{
-      overflowY: "auto",
-      height: { sx: "auto", md: "95%" },
-      flexDirection: { md: "column" },
-    }}
-  >
+  <nav className="category-rail" aria-label="Video categories">
     {categories.map((category) => (
       <button
-        className="category-btn"
+        type="button"
+        className={`category-chip ${category.name === selectedCategory ? "active" : ""}`}
         onClick={() => setSelectedCategory(category.name)}
-        style={{
-          background: category.name === selectedCategory && "#FC1503",
-          color: "white",
-        }}
         key={category.name}
+        aria-pressed={category.name === selectedCategory}
       >
-        <span
-          style={{
-            color: category.name === selectedCategory ? "white" : "red",
-            marginRight: "15px",
-          }}
-        >
-          {category.icon}
-        </span>
-        <span
-          style={{ opacity: category.name === selectedCategory ? "1" : "0.8" }}
-        >
-          {category.name}
-        </span>
+        <span className="category-icon">{category.icon}</span>
+        <span>{category.name}</span>
       </button>
     ))}
-  </Stack>
+  </nav>
 );
 
 export default Categories;
