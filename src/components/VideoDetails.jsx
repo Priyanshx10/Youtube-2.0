@@ -1,87 +1,53 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactPlayer from "react-player";
-import { Typography, Box, Stack } from "@mui/material";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-
-import { Videos, Loader } from "./";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { Videos, Loader } from "./";
 
-const VideoDetail = () => {
+const VideoDetails = () => {
   const [videoDetail, setVideoDetail] = useState(null);
   const [videos, setVideos] = useState(null);
+  const [error, setError] = useState("");
   const { id } = useParams();
 
   useEffect(() => {
-    fetchFromAPI(`videos?part=snippet,statistics&id=${id}`).then((data) =>
-      setVideoDetail(data.items[0])
-    );
-
-    fetchFromAPI(`search?part=snippet&relatedToVideoId=${id}&type=video`).then(
-      (data) => setVideos(data.items)
-    );
+    let active = true;
+    setVideoDetail(null); setVideos(null); setError("");
+    Promise.all([
+      fetchFromAPI(`videos?part=snippet,statistics&id=${encodeURIComponent(id)}`),
+      fetchFromAPI(`search?part=snippet&relatedToVideoId=${encodeURIComponent(id)}&type=video`)
+    ]).then(([detail, related]) => {
+      if (active) {
+        setVideoDetail(detail?.items?.[0] || null);
+        setVideos(Array.isArray(related?.items) ? related.items : []);
+      }
+    }).catch(() => { if (active) setError("This video couldn't be loaded. Please try again later."); });
+    return () => { active = false; };
   }, [id]);
 
+  if (error) return <div className="error-panel content-page" role="alert"><strong>Playback unavailable</strong><p>{error}</p><Link to="/" className="primary-link">Back to discover</Link></div>;
   if (!videoDetail?.snippet) return <Loader />;
 
-  const {
-    snippet: { title, channelId, channelTitle },
-    statistics: { viewCount, likeCount },
-  } = videoDetail;
+  const { snippet = {}, statistics = {} } = videoDetail;
+  const { title = "Untitled video", channelId, channelTitle = "Creator" } = snippet;
+  const views = Number(statistics.viewCount || 0).toLocaleString();
+  const likes = Number(statistics.likeCount || 0).toLocaleString();
 
   return (
-    <Box minHeight="95vh">
-      <Stack direction={{ xs: "column", md: "row" }}>
-        <Box flex={1}>
-          <Box sx={{ width: "100%", position: "sticky", top: "86px" }}>
-            <ReactPlayer
-              url={`https://www.youtube.com/watch?v=${id}`}
-              className="react-player"
-              controls
-            />
-            <Typography color="#fff" variant="h5" fontWeight="bold" p={2}>
-              {title}
-            </Typography>
-            <Stack
-              direction="row"
-              justifyContent="space-between"
-              sx={{ color: "#fff" }}
-              py={1}
-              px={2}
-            >
-              <Link to={`/channel/${channelId}`}>
-                <Typography
-                  variant={{ sm: "subtitle1", md: "h6" }}
-                  color="#fff"
-                >
-                  {channelTitle}
-                  <CheckCircleIcon
-                    sx={{ fontSize: "12px", color: "gray", ml: "5px" }}
-                  />
-                </Typography>
-              </Link>
-              <Stack direction="row" gap="20px" alignItems="center">
-                <Typography variant="body1" sx={{ opacity: 0.7 }}>
-                  {parseInt(viewCount).toLocaleString()} views
-                </Typography>
-                <Typography variant="body1" sx={{ opacity: 0.7 }}>
-                  {parseInt(likeCount).toLocaleString()} likes
-                </Typography>
-              </Stack>
-            </Stack>
-          </Box>
-        </Box>
-        <Box
-          px={2}
-          py={{ md: 1, xs: 5 }}
-          justifyContent="center"
-          alignItems="center"
-        >
-          <Videos videos={videos} direction="column" />
-        </Box>
-      </Stack>
-    </Box>
+    <section className="watch-layout content-page">
+      <div className="watch-main">
+        <div className="player-frame">
+          <ReactPlayer url={`https://www.youtube.com/watch?v=${id}`} className="react-player" controls width="100%" height="100%" />
+        </div>
+        <h1 className="watch-title">{title}</h1>
+        <div className="watch-meta">
+          {channelId ? <Link to={`/channel/${channelId}`} className="watch-channel">{channelTitle} <span>✓</span></Link> : <span className="watch-channel">{channelTitle}</span>}
+          <div className="watch-stats"><span>{views} views</span><span>{likes} likes</span></div>
+        </div>
+      </div>
+      <aside className="related-videos"><div className="section-heading"><div><p className="eyebrow">KEEP EXPLORING</p><h2>Up next</h2></div></div><Videos videos={videos} /></aside>
+    </section>
   );
 };
 
-export default VideoDetail;
+export default VideoDetails;
