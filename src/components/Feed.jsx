@@ -40,9 +40,9 @@ const Feed = () => {
     <section className="feed-page">
       <div className="feed-intro">
         <div>
-          <p className="eyebrow">YOUR NEXT FAVORITE VIDEO STARTS HERE</p>
-          <h1>Explore <span>what moves you.</span></h1>
-          <p className="feed-subtitle">A world of ideas, stories and inspiration — picked for your curiosity.</p>
+          <p className="eyebrow">A BETTER WAY TO FIND SOMETHING TO WATCH</p>
+          <h1>Find <span>your next favorite.</span></h1>
+          <p className="feed-subtitle">Fresh discoveries, captivating creators and stories worth your time.</p>
         </div>
         <div className="intro-orbit" aria-hidden="true"><span>▶</span></div>
       </div>
