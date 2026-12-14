@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle } from "@mui/icons-material";
-import { demoThumbnailUrl, demoChannelUrl, demoChannelTitle, demoVideoTitle } from "../utils/constant";
+import { demoThumbnailUrl, demoChannelTitle, demoVideoTitle } from "../utils/constant";
 
 const VideoCard = ({ video }) => {
   const snippet = video?.snippet || {};
