@@ -67,9 +67,15 @@ const VideoDetails = () => {
           <div className="watch-stats"><span>{views} views</span><span>{likes} likes</span></div>
         </div>
         <div className="lesson-completion-row"><div><strong>Learning checkpoint</strong><span>Mark this lesson complete when you're done.</span></div><button type="button" className={isCompleted ? "completion-button completed" : "completion-button"} onClick={toggleCompleted}>{isCompleted ? "✓ Completed" : "Mark complete"}</button></div>
-        <LearningStudio videoId={id} videoTitle={title} channelTitle={channelTitle} playerRef={playerRef} />
       </div>
-      <aside className="related-videos"><div className="section-heading"><div><p className="eyebrow">KEEP EXPLORING</p><h2>Up next</h2></div></div><Videos videos={videos} /></aside>
+      <aside className="watch-notes-sidebar">
+        <div className="section-heading"><div><p className="eyebrow">YOUR LEARNING SPACE</p><h2>Lesson notes</h2></div></div>
+        <LearningStudio videoId={id} videoTitle={title} channelTitle={channelTitle} playerRef={playerRef} />
+      </aside>
+      <section className="related-videos watch-related-full">
+        <div className="section-heading"><div><p className="eyebrow">KEEP EXPLORING</p><h2>Recommended videos</h2></div></div>
+        <Videos videos={videos} />
+      </section>
     </section>
   );
 };
