@@ -4,30 +4,39 @@ import ReactPlayer from "react-player";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
 import { Videos, Loader, LearningStudio } from "./";
 
+const COMPLETED_KEY = "streamora:completed-lessons";
+const readCompleted = () => { try { const value = JSON.parse(localStorage.getItem(COMPLETED_KEY) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } };
 const VideoDetails = () => {
   const [videoDetail, setVideoDetail] = useState(null);
   const [videos, setVideos] = useState(null);
   const [error, setError] = useState("");
   const [embedBlocked, setEmbedBlocked] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(() => readCompleted().some(item => item.id === window.location.pathname.split("/").pop()));
   const playerRef = useRef(null);
   const { id } = useParams();
 
   useEffect(() => {
     let active = true;
     setVideoDetail(null); setVideos(null); setError(""); setEmbedBlocked(false);
+    setIsCompleted(readCompleted().some(item => item.id === id));
     Promise.all([
       fetchFromAPI(`videos?part=snippet,statistics&id=${encodeURIComponent(id)}`),
       fetchFromAPI(`search?part=snippet&relatedToVideoId=${encodeURIComponent(id)}&type=video`)
     ]).then(([detail, related]) => {
-      if (active) {
-        setVideoDetail(detail?.items?.[0] || null);
-        setVideos(Array.isArray(related?.items) ? related.items : []);
-      }
+      if (active) { setVideoDetail(detail?.items?.[0] || null); setVideos(Array.isArray(related?.items) ? related.items : []); }
     }).catch(() => { if (active) setError("This video couldn't be loaded. Please try again later."); });
     return () => { active = false; };
   }, [id]);
 
-  if (error) return <div className="error-panel content-page" role="alert"><strong>Playback unavailable</strong><p>{error}</p><Link to="/" className="primary-link">Back to discover</Link></div>;
+  const toggleCompleted = () => {
+    const current = readCompleted();
+    const next = isCompleted ? current.filter(item => item.id !== id) : [{ id, title: videoDetail?.snippet?.title || "Completed lesson", completedAt: Date.now() }, ...current];
+    localStorage.setItem(COMPLETED_KEY, JSON.stringify(next));
+    setIsCompleted(!isCompleted);
+    window.dispatchEvent(new Event("streamora:library-updated"));
+  };
+
+  if (error) return <div className="error-panel content-page" role="alert"><strong>Playback unavailable</strong><p>{error}</p><Link to="/" className="primary-link">Back to learning dashboard</Link></div>;
   if (!videoDetail?.snippet) return <Loader />;
 
   const { snippet = {}, statistics = {} } = videoDetail;
@@ -40,35 +49,18 @@ const VideoDetails = () => {
     <section className="watch-layout content-page">
       <div className="watch-main">
         <div className="player-frame">
-          {embedBlocked ? (
-            <div className="embed-fallback">
-              <strong>This video can’t be embedded</strong>
-              <p>The content owner has restricted playback on external websites. Your notes remain available below.</p>
-              <a className="primary-link" href={youtubeUrl} target="_blank" rel="noreferrer">Watch on YouTube ↗</a>
-            </div>
-          ) : (
-            <ReactPlayer
-              ref={playerRef}
-              url={youtubeUrl}
-              className="react-player"
-              controls
-              width="100%"
-              height="100%"
-              onError={() => setEmbedBlocked(true)}
-              config={{ youtube: { playerVars: { origin: window.location.origin } } }}
-            />
-          )}
+          {embedBlocked ? <div className="embed-fallback"><strong>This video can’t be embedded</strong><p>The content owner has restricted playback on external websites. Your notes remain available below.</p><a className="primary-link" href={youtubeUrl} target="_blank" rel="noreferrer">Watch on YouTube ↗</a></div> : <ReactPlayer ref={playerRef} url={youtubeUrl} className="react-player" controls width="100%" height="100%" onError={() => setEmbedBlocked(true)} config={{ youtube: { playerVars: { origin: window.location.origin } } }} />}
         </div>
         <h1 className="watch-title">{title}</h1>
         <div className="watch-meta">
           {channelId ? <Link to={`/channel/${channelId}`} className="watch-channel">{channelTitle} <span>✓</span></Link> : <span className="watch-channel">{channelTitle}</span>}
           <div className="watch-stats"><span>{views} views</span><span>{likes} likes</span></div>
         </div>
+        <div className="lesson-completion-row"><div><strong>Learning checkpoint</strong><span>Mark this lesson complete when you're done.</span></div><button type="button" className={isCompleted ? "completion-button completed" : "completion-button"} onClick={toggleCompleted}>{isCompleted ? "✓ Completed" : "Mark complete"}</button></div>
         <LearningStudio videoId={id} videoTitle={title} channelTitle={channelTitle} playerRef={playerRef} />
       </div>
       <aside className="related-videos"><div className="section-heading"><div><p className="eyebrow">KEEP EXPLORING</p><h2>Up next</h2></div></div><Videos videos={videos} /></aside>
     </section>
   );
 };
-
 export default VideoDetails;
