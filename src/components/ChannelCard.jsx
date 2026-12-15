@@ -1,63 +1,24 @@
 import React from "react";
-import { Box, CardContent, CardMedia, Typography } from "@mui/material";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { CheckCircle } from "@mui/icons-material";
 import { Link } from "react-router-dom";
 import { demoProfilePicture } from "../utils/constant";
 
-const ChannelCard = ({ channelDetail, marginTop }) => (
-  <Box
-    sx={{
-      boxShadow: "none",
-      borderRadius: "20px",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      width: { xs: "356px", md: "320px" },
-      height: "326px",
-      margin: "auto",
-      marginTop,
-    }}
-  >
-    <Link to={`/channel/${channelDetail?.id?.channelId}`}>
-      <CardContent
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          textAlign: "center",
-          color: "#fff",
-        }}
-      >
-        <CardMedia
-          image={
-            channelDetail?.snippet?.thumbnails?.high?.url || demoProfilePicture
-          }
-          alt={channelDetail?.snippet?.title}
-          sx={{
-            borderRadius: "50%",
-            height: "180px",
-            width: "180px",
-            mb: 2,
-            border: "1px solid #e3e3e3",
-          }}
-        />
-        <Typography variant="h6">
-          {channelDetail?.snippet?.title}{" "}
-          <CheckCircleIcon
-            sx={{ fontSize: "14px", color: "gray", ml: "5px" }}
-          />
-        </Typography>
-        {channelDetail?.statistics?.subscriberCount && (
-          <Typography sx={{ fontSize: "15px", fontWeight: 500, color: "gray" }}>
-            {parseInt(
-              channelDetail?.statistics?.subscriberCount
-            ).toLocaleString("en-US")}{" "}
-            Subscribers
-          </Typography>
-        )}
-      </CardContent>
-    </Link>
-  </Box>
-);
+const ChannelCard = ({ channelDetail, marginTop }) => {
+  const channelId = channelDetail?.id?.channelId || channelDetail?.id;
+  const snippet = channelDetail?.snippet || {};
+  const title = snippet?.title || "Creator";
+  const image = snippet?.thumbnails?.high?.url || snippet?.thumbnails?.default?.url || demoProfilePicture;
+
+  return (
+    <article className="channel-card" style={{ marginTop }}>
+      <Link to={channelId ? `/channel/${channelId}` : "/"} className="channel-card-link">
+        <img src={image} alt="" className="channel-avatar-large" loading="lazy" />
+        <h3>{title} <CheckCircle /></h3>
+        {channelDetail?.statistics?.subscriberCount && <p>{Number(channelDetail.statistics.subscriberCount).toLocaleString()} subscribers</p>}
+        <span className="channel-view-link">View channel <span aria-hidden="true">↗</span></span>
+      </Link>
+    </article>
+  );
+};
 
 export default ChannelCard;

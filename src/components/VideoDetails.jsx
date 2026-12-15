@@ -1,72 +1,74 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactPlayer from "react-player";
-import { Typography, Box, Stack, Button } from "@mui/material";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import { Videos, Loader, LearningStudio } from "./";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { Videos, Loader, LearningStudio } from "./";
 
-const VideoDetail = () => {
+const VideoDetails = () => {
   const [videoDetail, setVideoDetail] = useState(null);
   const [videos, setVideos] = useState(null);
+  const [error, setError] = useState("");
   const [embedBlocked, setEmbedBlocked] = useState(false);
   const playerRef = useRef(null);
   const { id } = useParams();
 
   useEffect(() => {
-    setEmbedBlocked(false);
-    fetchFromAPI(`videos?part=snippet,statistics&id=${id}`).then((data) => setVideoDetail(data.items[0]));
-    fetchFromAPI(`search?part=snippet&relatedToVideoId=${id}&type=video`).then((data) => setVideos(data.items));
+    let active = true;
+    setVideoDetail(null); setVideos(null); setError(""); setEmbedBlocked(false);
+    Promise.all([
+      fetchFromAPI(`videos?part=snippet,statistics&id=${encodeURIComponent(id)}`),
+      fetchFromAPI(`search?part=snippet&relatedToVideoId=${encodeURIComponent(id)}&type=video`)
+    ]).then(([detail, related]) => {
+      if (active) {
+        setVideoDetail(detail?.items?.[0] || null);
+        setVideos(Array.isArray(related?.items) ? related.items : []);
+      }
+    }).catch(() => { if (active) setError("This video couldn't be loaded. Please try again later."); });
+    return () => { active = false; };
   }, [id]);
 
+  if (error) return <div className="error-panel content-page" role="alert"><strong>Playback unavailable</strong><p>{error}</p><Link to="/" className="primary-link">Back to discover</Link></div>;
   if (!videoDetail?.snippet) return <Loader />;
 
-  const { snippet: { title, channelId, channelTitle }, statistics = {} } = videoDetail;
+  const { snippet = {}, statistics = {} } = videoDetail;
+  const { title = "Untitled video", channelId, channelTitle = "Creator" } = snippet;
+  const views = Number(statistics.viewCount || 0).toLocaleString();
+  const likes = Number(statistics.likeCount || 0).toLocaleString();
   const youtubeUrl = `https://www.youtube.com/watch?v=${id}`;
 
   return (
-    <Box minHeight="95vh" className="video-learning-page">
-      <Stack direction={{ xs: "column", lg: "row" }} gap={2} sx={{ p: { xs: 1, md: 2 } }}>
-        <Box flex={1} minWidth={0}>
-          <Box sx={{ width: "100%" }}>
-            {embedBlocked ? (
-              <Box className="embed-fallback">
-                <Typography variant="h6" fontWeight={800}>This video can’t be embedded</Typography>
-                <Typography color="text.secondary" sx={{ my: 1 }}>The content owner has restricted playback on external websites. Your notes remain available below.</Typography>
-                <Button href={youtubeUrl} target="_blank" rel="noreferrer" variant="contained" endIcon={<OpenInNewIcon />}>Watch on YouTube</Button>
-              </Box>
-            ) : (
-              <ReactPlayer
-                ref={playerRef}
-                url={youtubeUrl}
-                className="react-player"
-                controls
-                width="100%"
-                height="auto"
-                onError={() => setEmbedBlocked(true)}
-                config={{ youtube: { playerVars: { origin: window.location.origin } } }}
-              />
-            )}
-            <Typography color="#fff" variant="h5" fontWeight="bold" p={2}>{title}</Typography>
-            <Stack direction="row" justifyContent="space-between" sx={{ color: "#fff" }} py={1} px={2} flexWrap="wrap" gap={1}>
-              <Link to={`/channel/${channelId}`}>
-                <Typography variant="subtitle1" color="#fff">{channelTitle}<CheckCircleIcon sx={{ fontSize: "12px", color: "gray", ml: "5px" }} /></Typography>
-              </Link>
-              <Stack direction="row" gap="20px" alignItems="center">
-                <Typography variant="body2" sx={{ opacity: 0.7 }}>{Number(statistics.viewCount || 0).toLocaleString()} views</Typography>
-                <Typography variant="body2" sx={{ opacity: 0.7 }}>{Number(statistics.likeCount || 0).toLocaleString()} likes</Typography>
-              </Stack>
-            </Stack>
-            <LearningStudio videoId={id} videoTitle={title} channelTitle={channelTitle} playerRef={playerRef} />
-          </Box>
-        </Box>
-        <Box className="related-videos" px={{ xs: 0, lg: 1 }} py={1} justifyContent="center" alignItems="center">
-          <Videos videos={videos} direction="column" />
-        </Box>
-      </Stack>
-    </Box>
+    <section className="watch-layout content-page">
+      <div className="watch-main">
+        <div className="player-frame">
+          {embedBlocked ? (
+            <div className="embed-fallback">
+              <strong>This video can’t be embedded</strong>
+              <p>The content owner has restricted playback on external websites. Your notes remain available below.</p>
+              <a className="primary-link" href={youtubeUrl} target="_blank" rel="noreferrer">Watch on YouTube ↗</a>
+            </div>
+          ) : (
+            <ReactPlayer
+              ref={playerRef}
+              url={youtubeUrl}
+              className="react-player"
+              controls
+              width="100%"
+              height="100%"
+              onError={() => setEmbedBlocked(true)}
+              config={{ youtube: { playerVars: { origin: window.location.origin } } }}
+            />
+          )}
+        </div>
+        <h1 className="watch-title">{title}</h1>
+        <div className="watch-meta">
+          {channelId ? <Link to={`/channel/${channelId}`} className="watch-channel">{channelTitle} <span>✓</span></Link> : <span className="watch-channel">{channelTitle}</span>}
+          <div className="watch-stats"><span>{views} views</span><span>{likes} likes</span></div>
+        </div>
+        <LearningStudio videoId={id} videoTitle={title} channelTitle={channelTitle} playerRef={playerRef} />
+      </div>
+      <aside className="related-videos"><div className="section-heading"><div><p className="eyebrow">KEEP EXPLORING</p><h2>Up next</h2></div></div><Videos videos={videos} /></aside>
+    </section>
   );
 };
 
-export default VideoDetail;
+export default VideoDetails;

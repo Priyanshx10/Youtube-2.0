@@ -1,49 +1,38 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Box } from "@mui/material";
-
 import { Videos, ChannelCard } from "./";
 import { fetchFromAPI } from "../utils/fetchFromAPI";
 
 const ChannelDetail = () => {
-  const [channelDetail, setChannelDetail] = useState();
+  const [channelDetail, setChannelDetail] = useState(null);
   const [videos, setVideos] = useState(null);
-
+  const [error, setError] = useState("");
   const { id } = useParams();
 
   useEffect(() => {
-    const fetchResults = async () => {
-      const data = await fetchFromAPI(`channels?part=snippet&id=${id}`);
-
-      setChannelDetail(data?.items[0]);
-
-      const videosData = await fetchFromAPI(
-        `search?channelId=${id}&part=snippet%2Cid&order=date`
-      );
-
-      setVideos(videosData?.items);
+    let active = true;
+    setChannelDetail(null); setVideos(null); setError("");
+    const load = async () => {
+      try {
+        const data = await fetchFromAPI(`channels?part=snippet&id=${encodeURIComponent(id)}`);
+        const channel = data?.items?.[0] || null;
+        const videosData = await fetchFromAPI(`search?channelId=${encodeURIComponent(id)}&part=snippet%2Cid&order=date`);
+        if (active) { setChannelDetail(channel); setVideos(Array.isArray(videosData?.items) ? videosData.items : []); }
+      } catch {
+        if (active) { setError("We couldn't load this creator right now."); setVideos([]); }
+      }
     };
-
-    fetchResults();
+    load();
+    return () => { active = false; };
   }, [id]);
 
   return (
-    <Box minHeight="95vh">
-      <Box>
-        <div
-          style={{
-            height: "300px",
-            background:
-              "linear-gradient(90deg, rgba(0,238,247,1) 0%, rgba(206,3,184,1) 100%, rgba(0,212,255,1) 100%)",
-            zIndex: 10,
-          }}
-        />
-        <ChannelCard channelDetail={channelDetail} marginTop="-93px" />
-      </Box>
-      <Box p={2} display="flex">
-        <Box sx={{ mr: { sm: "100px" } }} />
-        <Videos videos={videos} />
-      </Box>
+    <Box className="content-page channel-page">
+      <div className="channel-banner"><span>CREATOR SPOTLIGHT</span><div className="banner-glow" /></div>
+      {channelDetail && <ChannelCard channelDetail={channelDetail} />}
+      <div className="section-heading"><div><p className="eyebrow">THE LATEST</p><h2>From this <span>creator</span></h2></div></div>
+      {error ? <div className="error-panel">{error}</div> : <Videos videos={videos} />}
     </Box>
   );
 };

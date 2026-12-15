@@ -1,37 +1,31 @@
-import { useState, useEffect } from "react";
-import { Typography, Box } from "@mui/material";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-
 import { fetchFromAPI } from "../utils/fetchFromAPI";
 import { Videos } from "./";
 
 const SearchFeed = () => {
   const [videos, setVideos] = useState(null);
-  const { searchTerm } = useParams();
+  const [error, setError] = useState("");
+  const { searchTerm = "" } = useParams();
+  const query = searchTerm;
 
   useEffect(() => {
-    fetchFromAPI(`search?part=snippet&q=${searchTerm}`).then((data) =>
-      setVideos(data.items)
-    );
-  }, [searchTerm]);
+    let active = true;
+    setVideos(null);
+    setError("");
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query)}`)
+      .then((data) => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
+      .catch(() => { if (active) { setVideos([]); setError("Search is temporarily unavailable. Please try again."); } });
+    return () => { active = false; };
+  }, [query]);
 
   return (
-    <Box p={2} minHeight="95vh">
-      <Typography
-        variant="h4"
-        fontWeight={900}
-        color="white"
-        mb={3}
-        ml={{ sm: "100px" }}
-      >
-        Search Results for{" "}
-        <span style={{ color: "#FC1503" }}>{searchTerm}</span> videos
-      </Typography>
-      <Box display="flex">
-        <Box sx={{ mr: { sm: "100px" } }} />
-        {<Videos videos={videos} />}
-      </Box>
-    </Box>
+    <section className="content-page">
+      <div className="section-heading search-heading">
+        <div><p className="eyebrow">SEARCH RESULTS</p><h1>Results for <span>“{query}”</span></h1></div>
+      </div>
+      {error ? <div className="error-panel" role="alert"><strong>We couldn't complete that search</strong><p>{error}</p></div> : <Videos videos={videos} />}
+    </section>
   );
 };
 

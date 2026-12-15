@@ -1,28 +1,22 @@
 import React from "react";
-import { Stack } from "@mui/material";
 import { Link } from "react-router-dom";
-import { logo } from "../utils/constant";
 import { SearchBar } from ".";
 
-const NavBar = () => {
-  return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      p={2}
-      sx={{
-        position: "sticky",
-        background: "#000",
-        top: 0,
-        justifyContent: "space-between",
-      }}
-    >
-      <Link to="/" style={{ display: "flex", alignItems: "center" }}>
-        <img src={logo} alt="logo" height={45} />
-      </Link>
-      <SearchBar />
-    </Stack>
-  );
-};
+const Brand = () => (
+  <Link to="/" className="brand" aria-label="Steamora home">
+    <span className="brand-mark" aria-hidden="true"><span /></span>
+    <span className="brand-name">steamora</span>
+  </Link>
+);
+
+const NavBar = () => (
+  <header className="topbar">
+    <div className="topbar-inner">
+      <Brand />
+      <div className="topbar-search"><SearchBar /></div>
+      <Link to="/" className="topbar-home">Discover</Link>
+    </div>
+  </header>
+);
 
 export default NavBar;
