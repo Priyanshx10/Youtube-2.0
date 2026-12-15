@@ -182,3 +182,52 @@ a:hover {
     padding: 12px;
   }
 }
+
+
+/* Streamora Learning Studio */
+.learning-studio {
+  margin: 14px 16px 36px;
+  padding: 20px;
+  background: #15151b;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 18px;
+  color: #f7f7fb;
+}
+.learning-header { margin-bottom: 4px; }
+.learning-editor {
+  min-height: 360px;
+  padding: 20px;
+  outline: none;
+  border: 1px solid #30303b;
+  border-radius: 12px;
+  background: #101015;
+  color: #e9e9f0;
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.learning-editor:focus { border-color: #8a6bff; box-shadow: 0 0 0 2px rgba(138,107,255,.12); }
+.learning-editor:empty:before { content: attr(data-placeholder); color: #777786; white-space: pre-line; pointer-events: none; }
+.learning-editor h1,.learning-editor h2,.learning-editor h3 { color: #fff; }
+.learning-editor img,.learning-note-image { display: block; max-width: 100%; height: auto; margin: 14px 0; border-radius: 10px; }
+.learning-timestamp { color: #b6a5ff; font-weight: 700; background: rgba(138,107,255,.12); border-radius: 5px; padding: 2px 5px; }
+.embed-fallback { min-height: 320px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 28px; background: #101015; border: 1px solid #30303b; border-radius: 16px; }
+.related-videos { width: min(100%, 360px); }
+.print-only { display: none; }
+@media (max-width: 1100px) { .related-videos { width: 100%; } }
+@media (max-width: 700px) {
+  .learning-studio { margin: 12px 4px 24px; padding: 14px; }
+  .learning-editor { min-height: 300px; padding: 14px; }
+  .react-player { height: auto !important; aspect-ratio: 16 / 9; }
+}
+@media print {
+  @page { margin: 18mm; }
+  body { background: #fff !important; color: #111 !important; }
+  body * { visibility: hidden !important; }
+  .learning-print, .learning-print * { visibility: visible !important; }
+  .learning-print { display: block !important; position: absolute; inset: 0; width: 100%; color: #111 !important; font-family: Arial, sans-serif; }
+  .learning-print h1 { font-size: 22pt; margin-bottom: 6pt; }
+  .learning-print p { color: #555; font-size: 10pt; }
+  .learning-print img { max-width: 100% !important; height: auto !important; break-inside: avoid; }
+  .learning-print pre { white-space: pre-wrap; }
+}
