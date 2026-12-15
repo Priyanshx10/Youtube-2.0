@@ -23,7 +23,17 @@ const VideoDetails = () => {
       fetchFromAPI(`videos?part=snippet,statistics&id=${encodeURIComponent(id)}`),
       fetchFromAPI(`search?part=snippet&relatedToVideoId=${encodeURIComponent(id)}&type=video`)
     ]).then(([detail, related]) => {
-      if (active) { setVideoDetail(detail?.items?.[0] || null); setVideos(Array.isArray(related?.items) ? related.items : []); }
+      if (active) {
+        const loadedVideo = detail?.items?.[0];
+        if (loadedVideo?.snippet) {
+          const recent = (() => { try { const value = JSON.parse(localStorage.getItem("streamora:recently-watched") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })();
+          const lesson = { id, title: loadedVideo.snippet.title || "Video lesson", channel: loadedVideo.snippet.channelTitle || "Creator", thumbnail: loadedVideo.snippet.thumbnails?.high?.url || loadedVideo.snippet.thumbnails?.medium?.url || "", watchedAt: Date.now() };
+          localStorage.setItem("streamora:recently-watched", JSON.stringify([lesson, ...recent.filter(item => item.id !== id)].slice(0, 30)));
+          window.dispatchEvent(new Event("streamora:library-updated"));
+        }
+        setVideoDetail(loadedVideo || null);
+        setVideos(Array.isArray(related?.items) ? related.items : []);
+      }
     }).catch(() => { if (active) setError("This video couldn't be loaded. Please try again later."); });
     return () => { active = false; };
   }, [id]);
