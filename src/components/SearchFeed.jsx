@@ -13,7 +13,7 @@ const SearchFeed = () => {
     let active = true;
     setVideos(null);
     setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query)}`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query + " tutorial lecture course")}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
       .then((data) => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
       .catch(() => { if (active) { setVideos([]); setError("Search is temporarily unavailable. Please try again."); } });
     return () => { active = false; };
@@ -22,7 +22,7 @@ const SearchFeed = () => {
   return (
     <section className="content-page">
       <div className="section-heading search-heading">
-        <div><p className="eyebrow">SEARCH RESULTS</p><h1>Results for <span>“{query}”</span></h1></div>
+        <div><p className="eyebrow">STUDY SEARCH</p><h1>Study results for <span>“{query}”</span></h1></div>
       </div>
       {error ? <div className="error-panel" role="alert"><strong>We couldn't complete that search</strong><p>{error}</p></div> : <Videos videos={videos} />}
     </section>
