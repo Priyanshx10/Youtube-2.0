@@ -1,25 +1,21 @@
 import axios from "axios";
 
-const BASE_URL = "https://youtube-v31.p.rapidapi.com";
-
-const options = {
-  method: "GET",
-  params: {
-    type: "video",
-    maxResults: "50",
-  },
-  headers: {
-    "x-rapidapi-key": process.env.REACT_APP_RAPID_API_KEY,
-    "x-rapidapi-host": process.env.REACT_APP_RAPID_HOST_KEY,
-  },
-};
-
 export const fetchFromAPI = async (url) => {
+  const [endpoint = "search", ...queryParts] = String(url).split("?");
+  const params = new URLSearchParams(queryParts.join("?"));
+  params.set("endpoint", endpoint);
+
   try {
-    const { data } = await axios.get(`${BASE_URL}/${url}`, options);
+    const { data } = await axios.get(`/api/youtube?${params.toString()}`, {
+      timeout: 20000,
+      headers: { Accept: "application/json" },
+    });
     return data;
   } catch (error) {
-    console.error("Error fetching data:", error);
-    throw error; // Rethrow error for better error handling
+    const message = error.response?.data?.error || error.message || "Unable to load videos.";
+    const wrapped = new Error(message);
+    wrapped.status = error.response?.status;
+    wrapped.code = error.response?.data?.code;
+    throw wrapped;
   }
 };
