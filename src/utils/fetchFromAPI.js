@@ -1,5 +1,18 @@
 import axios from "axios";
 
+export const getVideoApiErrorMessage = (error, fallback = "Unable to load videos.") => {
+  if (error?.code === "VIDEO_API_NOT_CONFIGURED") {
+    return "Video discovery is not configured yet. Add a valid RAPIDAPI_KEY to the Streamora Vercel project and redeploy.";
+  }
+  if (error?.code === "VIDEO_API_RATE_LIMITED") {
+    return "The video provider rate limit has been reached. Please wait a little and try again.";
+  }
+  if (error?.code === "VIDEO_API_UPSTREAM_ERROR") {
+    return error.message || "The video provider rejected the request. Check the RapidAPI key and subscription.";
+  }
+  return error?.message || fallback;
+};
+
 export const fetchFromAPI = async (url) => {
   const [endpoint = "search", ...queryParts] = String(url).split("?");
   const params = new URLSearchParams(queryParts.join("?"));
