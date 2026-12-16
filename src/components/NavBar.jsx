@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { SearchBar } from ".";
+import GoogleAuth from "./GoogleAuth";
 
 const Brand = () => (
   <Link to="/" className="brand" aria-label="Steamora home">
@@ -14,7 +15,7 @@ const NavBar = () => (
     <div className="topbar-inner">
       <Brand />
       <div className="topbar-search"><SearchBar /></div>
-      <Link to="/" className="topbar-home">Discover</Link>
+      <div className="topbar-actions"><Link to="/" className="topbar-home">Discover</Link><GoogleAuth /></div>
     </div>
   </header>
 );
