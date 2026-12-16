@@ -93,7 +93,7 @@ const Feed = () => {
   useEffect(() => {
     let active = true;
     setVideos(null); setNextPageToken(""); setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&safeSearch=moderate&regionCode=IN&relevanceLanguage=en&maxResults=50`)
       .then(data => { if (active) { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); } })
       .catch((requestError) => { if (active) { setVideos([]); setError(getVideoApiErrorMessage(requestError, "We couldn't load videos right now. Check your connection and try again.")); } });
     return () => { active = false; };
@@ -101,7 +101,7 @@ const Feed = () => {
 
   const retry = () => {
     setVideos(null); setNextPageToken(""); setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&safeSearch=moderate&regionCode=IN&relevanceLanguage=en&maxResults=50`)
       .then(data => { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); })
       .catch((requestError) => { setVideos([]); setError(getVideoApiErrorMessage(requestError, "Still unable to load videos. Please try again in a moment.")); });
   };
@@ -111,7 +111,7 @@ const Feed = () => {
     setLoadingMore(true);
     try {
       const query = categories.find(category => category.name === selectedCategory)?.query || selectedCategory;
-      const endpoint = "search?part=snippet&q=" + encodeURIComponent(query) + "&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50&pageToken=" + encodeURIComponent(nextPageToken);
+      const endpoint = "search?part=snippet&q=" + encodeURIComponent(query) + "&type=video&safeSearch=moderate&regionCode=IN&relevanceLanguage=en&maxResults=50&pageToken=" + encodeURIComponent(nextPageToken);
       const data = await fetchFromAPI(endpoint);
       const extra = Array.isArray(data?.items) ? data.items : [];
       setVideos(current => [...(current || []), ...extra.filter(item => !(current || []).some(existing => existing.id?.videoId === item.id?.videoId))]);
