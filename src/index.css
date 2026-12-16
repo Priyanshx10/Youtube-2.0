@@ -540,3 +540,9 @@ body { background: #07090f; letter-spacing: -.01em; }
   .google-user img, .google-user-initial { width: 29px; height: 29px; }
   .google-signout { padding: 6px 8px; }
 }
+
+.load-more-wrap { display: flex; justify-content: center; padding: 28px 0 8px; }
+.load-more-button { min-height: 44px; border: 1px solid rgba(139,124,255,.55); border-radius: 24px; padding: 0 22px; background: rgba(139,124,255,.12); color: var(--text); font-weight: 700; cursor: pointer; }
+.load-more-button:hover { background: rgba(139,124,255,.22); }
+.load-more-button:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 600px) { .load-more-button { width: 100%; } }
