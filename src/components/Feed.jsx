@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { fetchFromAPI } from "../utils/fetchFromAPI";\nimport { categories } from "../utils/constant";
 import { Videos, Sidebar } from ".";
 
 const RECENT_KEY = "streamora:recently-watched";
@@ -73,7 +73,7 @@ const Dashboard = ({ recent, saved, notes, completed, onRefresh }) => {
 };
 
 const Feed = () => {
-  const [selectedCategory, setSelectedCategory] = useState("New");
+  const [selectedCategory, setSelectedCategory] = useState("All subjects");
   const [videos, setVideos] = useState(null);
   const [error, setError] = useState("");
   const [library, setLibrary] = useState({ recent: [], saved: [], notes: [], completed: [] });
@@ -90,7 +90,7 @@ const Feed = () => {
   useEffect(() => {
     let active = true;
     setVideos(null); setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(selectedCategory)}&type=video`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
       .then(data => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
       .catch(() => { if (active) { setVideos([]); setError("We couldn't load videos right now. Check your connection or API configuration and try again."); } });
     return () => { active = false; };
@@ -98,7 +98,7 @@ const Feed = () => {
 
   const retry = () => {
     setVideos(null); setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(selectedCategory)}&type=video`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
       .then(data => setVideos(Array.isArray(data?.items) ? data.items : []))
       .catch(() => { setVideos([]); setError("Still unable to load videos. Please try again in a moment."); });
   };
