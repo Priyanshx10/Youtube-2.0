@@ -13,7 +13,7 @@ const SearchFeed = () => {
     let active = true;
     setVideos(null);
     setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query + " tutorial lecture course")}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query)}&type=video&safeSearch=moderate&regionCode=IN&relevanceLanguage=en&regionCode=IN&maxResults=24`)
       .then((data) => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
       .catch((requestError) => { if (active) { setVideos([]); setError(getVideoApiErrorMessage(requestError, "Search is temporarily unavailable. Please try again.")); } });
     return () => { active = false; };
