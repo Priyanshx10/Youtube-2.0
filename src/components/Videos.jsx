@@ -8,7 +8,7 @@ const Videos = ({ videos, direction }) => {
     <div className="empty-state">
       <div className="empty-state-icon">⌕</div>
       <h2>No videos found</h2>
-      <p>Try another category or search for something different.</p>
+      <p>No matching videos were returned for this topic. Try a broader search, or choose another subject.</p>
     </div>
   );
 
