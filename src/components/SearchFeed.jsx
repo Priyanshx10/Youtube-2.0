@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { fetchFromAPI, getVideoApiErrorMessage } from "../utils/fetchFromAPI";
 import { Videos } from "./";
 
 const SearchFeed = () => {
@@ -15,7 +15,7 @@ const SearchFeed = () => {
     setError("");
     fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query + " tutorial lecture course")}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
       .then((data) => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
-      .catch(() => { if (active) { setVideos([]); setError("Search is temporarily unavailable. Please try again."); } });
+      .catch((requestError) => { if (active) { setVideos([]); setError(getVideoApiErrorMessage(requestError, "Search is temporarily unavailable. Please try again.")); } });
     return () => { active = false; };
   }, [query]);
 

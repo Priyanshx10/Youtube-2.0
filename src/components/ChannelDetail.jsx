@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Box } from "@mui/material";
 import { Videos, ChannelCard } from "./";
-import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { fetchFromAPI, getVideoApiErrorMessage } from "../utils/fetchFromAPI";
 
 const ChannelDetail = () => {
   const [channelDetail, setChannelDetail] = useState(null);
@@ -19,8 +19,8 @@ const ChannelDetail = () => {
         const channel = data?.items?.[0] || null;
         const videosData = await fetchFromAPI(`search?channelId=${encodeURIComponent(id)}&part=snippet%2Cid&order=date`);
         if (active) { setChannelDetail(channel); setVideos(Array.isArray(videosData?.items) ? videosData.items : []); }
-      } catch {
-        if (active) { setError("We couldn't load this creator right now."); setVideos([]); }
+      } catch (requestError) {
+        if (active) { setError(getVideoApiErrorMessage(requestError, "We couldn't load this creator right now.")); setVideos([]); }
       }
     };
     load();

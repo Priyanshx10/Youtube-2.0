@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { fetchFromAPI, getVideoApiErrorMessage } from "../utils/fetchFromAPI";
 import { categories } from "../utils/constant";
 import { Videos, Sidebar } from ".";
 
@@ -95,7 +95,7 @@ const Feed = () => {
     setVideos(null); setNextPageToken(""); setError("");
     fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50`)
       .then(data => { if (active) { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); } })
-      .catch(() => { if (active) { setVideos([]); setError("We couldn't load videos right now. Check your connection or API configuration and try again."); } });
+      .catch((requestError) => { if (active) { setVideos([]); setError(getVideoApiErrorMessage(requestError, "We couldn't load videos right now. Check your connection and try again.")); } });
     return () => { active = false; };
   }, [selectedCategory]);
 
@@ -103,7 +103,7 @@ const Feed = () => {
     setVideos(null); setNextPageToken(""); setError("");
     fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50`)
       .then(data => { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); })
-      .catch(() => { setVideos([]); setError("Still unable to load videos. Please try again in a moment."); });
+      .catch((requestError) => { setVideos([]); setError(getVideoApiErrorMessage(requestError, "Still unable to load videos. Please try again in a moment.")); });
   };
 
   const loadMore = async () => {
@@ -116,8 +116,8 @@ const Feed = () => {
       const extra = Array.isArray(data?.items) ? data.items : [];
       setVideos(current => [...(current || []), ...extra.filter(item => !(current || []).some(existing => existing.id?.videoId === item.id?.videoId))]);
       setNextPageToken(data?.nextPageToken || "");
-    } catch {
-      setError("Could not load more study videos. Please try again.");
+    } catch (requestError) {
+      setError(getVideoApiErrorMessage(requestError, "Could not load more study videos. Please try again."));
     } finally {
       setLoadingMore(false);
     }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactPlayer from "react-player";
-import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { fetchFromAPI, getVideoApiErrorMessage } from "../utils/fetchFromAPI";
 import { Videos, Loader, LearningStudio } from "./";
 
 const COMPLETED_KEY = "streamora:completed-lessons";
@@ -34,7 +34,7 @@ const VideoDetails = () => {
         setVideoDetail(loadedVideo || null);
         setVideos(Array.isArray(related?.items) ? related.items : []);
       }
-    }).catch(() => { if (active) setError("This video couldn't be loaded. Please try again later."); });
+    }).catch((requestError) => { if (active) setError(getVideoApiErrorMessage(requestError, "This video couldn't be loaded. Please try again later.")); });
     return () => { active = false; };
   }, [id]);
 
