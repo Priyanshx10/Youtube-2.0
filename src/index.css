@@ -511,3 +511,32 @@ body { background: #07090f; letter-spacing: -.01em; }
 @media(max-width:520px) {
  .watch-related-full .videos-grid { grid-template-columns:1fr; }
 }
+
+
+/* Google account controls */
+.topbar-actions { justify-self: end; display: flex; align-items: center; gap: 18px; min-width: 0; }
+.google-auth { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.google-button-slot { min-height: 40px; }
+.google-auth-hint, .google-auth-status { color: var(--muted); font-size: 10px; text-align: right; max-width: 210px; }
+.google-auth-status { color: #ffb3b3; }
+.google-user { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.google-user img, .google-user-initial { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--surface-3); display: grid; place-items: center; }
+.google-user-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
+.google-signout { border: 1px solid var(--line); border-radius: 20px; padding: 7px 10px; color: var(--muted); background: transparent; cursor: pointer; font-size: 11px; }
+.google-signout:hover { color: var(--text); border-color: var(--accent); }
+@media (max-width: 900px) {
+  .topbar-inner { grid-template-columns: auto minmax(0,1fr) auto; gap: 14px; width: min(100% - 32px, 1440px); }
+  .topbar-actions { gap: 10px; }
+  .google-user-name { display: none; }
+}
+@media (max-width: 600px) {
+  .topbar { height: auto; min-height: 70px; }
+  .topbar-inner { width: calc(100% - 24px); grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 10px 12px; padding: 10px 0; }
+  .brand { grid-column: 1; grid-row: 1; }
+  .topbar-actions { grid-column: 2; grid-row: 1; }
+  .topbar-search { grid-column: 1 / -1; grid-row: 2; }
+  .google-auth-hint { max-width: 120px; font-size: 9px; }
+  .google-user { gap: 6px; }
+  .google-user img, .google-user-initial { width: 29px; height: 29px; }
+  .google-signout { padding: 6px 8px; }
+}
