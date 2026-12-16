@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { SearchBar } from ".";\nimport GoogleAuth from "./GoogleAuth";
+import { SearchBar } from ".";
+import GoogleAuth from "./GoogleAuth";
 
 const Brand = () => (
   <Link to="/" className="brand" aria-label="Steamora home">
