@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchFromAPI } from "../utils/fetchFromAPI";\nimport { categories } from "../utils/constant";
+import { fetchFromAPI } from "../utils/fetchFromAPI";
+import { categories } from "../utils/constant";
 import { Videos, Sidebar } from ".";
 
 const RECENT_KEY = "streamora:recently-watched";
@@ -74,7 +75,9 @@ const Dashboard = ({ recent, saved, notes, completed, onRefresh }) => {
 
 const Feed = () => {
   const [selectedCategory, setSelectedCategory] = useState("All subjects");
-  const [videos, setVideos] = useState(null);\n  const [nextPageToken, setNextPageToken] = useState("");\n  const [loadingMore, setLoadingMore] = useState(false);
+  const [videos, setVideos] = useState(null);
+  const [nextPageToken, setNextPageToken] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [library, setLibrary] = useState({ recent: [], saved: [], notes: [], completed: [] });
   const refreshLibrary = useCallback(() => setLibrary({ recent: readList(RECENT_KEY), saved: readList(SAVED_KEY), notes: getNotes(), completed: readList(COMPLETED_KEY) }), []);
@@ -97,10 +100,27 @@ const Feed = () => {
   }, [selectedCategory]);
 
   const retry = () => {
-    setVideos(null); setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
+    setVideos(null); setNextPageToken(""); setError("");
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50`)
       .then(data => { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); })
       .catch(() => { setVideos([]); setError("Still unable to load videos. Please try again in a moment."); });
+  };
+
+  const loadMore = async () => {
+    if (!nextPageToken || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const query = categories.find(category => category.name === selectedCategory)?.query || selectedCategory;
+      const endpoint = "search?part=snippet&q=" + encodeURIComponent(query) + "&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50&pageToken=" + encodeURIComponent(nextPageToken);
+      const data = await fetchFromAPI(endpoint);
+      const extra = Array.isArray(data?.items) ? data.items : [];
+      setVideos(current => [...(current || []), ...extra.filter(item => !(current || []).some(existing => existing.id?.videoId === item.id?.videoId))]);
+      setNextPageToken(data?.nextPageToken || "");
+    } catch {
+      setError("Could not load more study videos. Please try again.");
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   return (
@@ -110,7 +130,7 @@ const Feed = () => {
         <div className="dashboard-section-heading discover-heading"><div><p className="eyebrow">LEARN SOMETHING NEW</p><h2>Discover lessons</h2><p>Find your next skill, idea, or breakthrough.</p></div></div>
         <Sidebar selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />
         <div className="section-heading"><div><p className="eyebrow">CURATED FOR YOU</p><h2>{selectedCategory} <span>videos</span></h2></div><span className="section-note">Choose a lesson and start learning</span></div>
-        {error ? <div className="error-panel" role="alert"><strong>Something interrupted your stream</strong><p>{error}</p><button onClick={retry} className="primary-button">Try again</button></div> : <Videos videos={videos} />}
+        {error ? <div className="error-panel" role="alert"><strong>Something interrupted your stream</strong><p>{error}</p><button onClick={retry} className="primary-button">Try again</button></div> : <><Videos videos={videos} />{nextPageToken && <div className="load-more-wrap"><button type="button" className="load-more-button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading more lessons…" : "Load more study videos"}</button></div>}</>}
       </section>
       <footer className="site-footer">© {new Date().getFullYear()} Steamora. Learn at your own pace.</footer>
     </section>
