@@ -74,7 +74,7 @@ const Dashboard = ({ recent, saved, notes, completed, onRefresh }) => {
 
 const Feed = () => {
   const [selectedCategory, setSelectedCategory] = useState("All subjects");
-  const [videos, setVideos] = useState(null);
+  const [videos, setVideos] = useState(null);\n  const [nextPageToken, setNextPageToken] = useState("");\n  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [library, setLibrary] = useState({ recent: [], saved: [], notes: [], completed: [] });
   const refreshLibrary = useCallback(() => setLibrary({ recent: readList(RECENT_KEY), saved: readList(SAVED_KEY), notes: getNotes(), completed: readList(COMPLETED_KEY) }), []);
@@ -89,9 +89,9 @@ const Feed = () => {
 
   useEffect(() => {
     let active = true;
-    setVideos(null); setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
-      .then(data => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
+    setVideos(null); setNextPageToken(""); setError("");
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en&maxResults=50`)
+      .then(data => { if (active) { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); } })
       .catch(() => { if (active) { setVideos([]); setError("We couldn't load videos right now. Check your connection or API configuration and try again."); } });
     return () => { active = false; };
   }, [selectedCategory]);
@@ -99,7 +99,7 @@ const Feed = () => {
   const retry = () => {
     setVideos(null); setError("");
     fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(categories.find(category => category.name === selectedCategory)?.query || selectedCategory)}&type=video&videoCategoryId=27&safeSearch=strict&relevanceLanguage=en`)
-      .then(data => setVideos(Array.isArray(data?.items) ? data.items : []))
+      .then(data => { setVideos(Array.isArray(data?.items) ? data.items : []); setNextPageToken(data?.nextPageToken || ""); })
       .catch(() => { setVideos([]); setError("Still unable to load videos. Please try again in a moment."); });
   };
 
