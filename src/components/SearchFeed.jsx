@@ -7,15 +7,27 @@ const SearchFeed = () => {
   const [videos, setVideos] = useState(null);
   const [error, setError] = useState("");
   const { searchTerm = "" } = useParams();
-  const query = searchTerm;
+  const query = searchTerm.trim();
 
   useEffect(() => {
     let active = true;
     setVideos(null);
     setError("");
-    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query)}&type=video&safeSearch=moderate&regionCode=IN&relevanceLanguage=en&regionCode=IN&maxResults=24`)
+
+    if (!query) {
+      setVideos([]);
+      return () => { active = false; };
+    }
+
+    fetchFromAPI(`search?part=snippet&q=${encodeURIComponent(query)}&type=video&safeSearch=moderate&regionCode=IN&relevanceLanguage=en&maxResults=24`)
       .then((data) => { if (active) setVideos(Array.isArray(data?.items) ? data.items : []); })
-      .catch((requestError) => { if (active) { setVideos([]); setError(getVideoApiErrorMessage(requestError, "Search is temporarily unavailable. Please try again.")); } });
+      .catch((requestError) => {
+        if (active) {
+          setVideos([]);
+          setError(getVideoApiErrorMessage(requestError, "Search is temporarily unavailable. Please try again."));
+        }
+      });
+
     return () => { active = false; };
   }, [query]);
 

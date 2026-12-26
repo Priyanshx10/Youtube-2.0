@@ -1,12 +1,84 @@
 const axios = require("axios");
 
-const ALLOWED_ENDPOINTS = new Set(["search", "videos", "channels"]);
+const ALLOWED_ENDPOINT_PARAMS = {
+  search: new Set([
+    "part", "q", "type", "channelId", "order", "maxResults",
+    "pageToken", "relatedToVideoId", "safeSearch", "regionCode",
+    "relevanceLanguage",
+  ]),
+  videos: new Set(["part", "id"]),
+  channels: new Set(["part", "id"]),
+};
 const CACHE_CONTROL = "public, s-maxage=120, stale-while-revalidate=600";
+
+function validateAndBuildParams(endpoint, query) {
+  const allowed = ALLOWED_ENDPOINT_PARAMS[endpoint];
+  const params = {};
+
+  for (const [name, rawValue] of Object.entries(query)) {
+    if (name === "endpoint") continue;
+    if (!allowed.has(name)) {
+      return { error: `Unsupported query parameter: ${name}` };
+    }
+    if (Array.isArray(rawValue)) {
+      return { error: `Query parameter ${name} must be provided only once.` };
+    }
+    if (rawValue == null) continue;
+
+    const value = String(rawValue).trim();
+    if (!value) continue;
+    const maxLength = name === "q" ? 200 : name === "pageToken" ? 2048 : 500;
+    if (value.length > maxLength) {
+      return { error: `Query parameter ${name} is too long.` };
+    }
+    params[name] = value;
+  }
+
+  if (!params.part) return { error: "The part query parameter is required." };
+
+  if (endpoint === "search") {
+    if (!params.q && !params.channelId && !params.relatedToVideoId) {
+      return { error: "Search requires q, channelId, or relatedToVideoId." };
+    }
+    if (params.maxResults != null) {
+      const maxResults = Number(params.maxResults);
+      if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 50) {
+        return { error: "maxResults must be an integer between 1 and 50." };
+      }
+      params.maxResults = String(maxResults);
+    }
+    if (params.safeSearch && !["none", "moderate", "strict"].includes(params.safeSearch)) {
+      return { error: "safeSearch must be none, moderate, or strict." };
+    }
+    if (params.type && !["video", "channel", "playlist"].includes(params.type)) {
+      return { error: "Unsupported search result type." };
+    }
+    if (params.regionCode && !/^[A-Za-z]{2}$/.test(params.regionCode)) {
+      return { error: "regionCode must be a two-letter country code." };
+    }
+  } else if (!params.id) {
+    return { error: "The id query parameter is required." };
+  }
+
+  return { params };
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const endpoint = String(req.query.endpoint || "search").toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(ALLOWED_ENDPOINT_PARAMS, endpoint)) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(400).json({ error: "Unsupported YouTube API endpoint." });
+  }
+
+  const { params, error: validationError } = validateAndBuildParams(endpoint, req.query);
+  if (validationError) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(400).json({ error: validationError, code: "VIDEO_API_INVALID_REQUEST" });
   }
 
   const apiKey = process.env.RAPIDAPI_KEY;
@@ -20,15 +92,6 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const endpoint = String(req.query.endpoint || "search").toLowerCase();
-  if (!ALLOWED_ENDPOINTS.has(endpoint)) {
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(400).json({ error: "Unsupported YouTube API endpoint." });
-  }
-
-  const params = { ...req.query };
-  delete params.endpoint;
-
   try {
     const response = await axios.get(`https://${apiHost}/${endpoint}`, {
       params,
@@ -36,12 +99,12 @@ module.exports = async function handler(req, res) {
       headers: {
         "X-RapidAPI-Key": apiKey,
         "X-RapidAPI-Host": apiHost,
+        Accept: "application/json",
       },
     });
 
-    // Search results are public and identical for the same query. Edge caching
-    // prevents every visitor/refresh from consuming a fresh provider request.
     res.setHeader("Cache-Control", CACHE_CONTROL);
+    res.setHeader("X-Content-Type-Options", "nosniff");
     return res.status(200).json(response.data);
   } catch (error) {
     const status = error.response?.status || 502;
@@ -49,6 +112,7 @@ module.exports = async function handler(req, res) {
     const messageText = String(upstreamMessage || "").toLowerCase();
 
     console.error("YouTube provider request failed", {
+      endpoint,
       status,
       message: upstreamMessage || error.message,
     });
@@ -57,7 +121,7 @@ module.exports = async function handler(req, res) {
 
     if (status === 403 && messageText.includes("not subscribed")) {
       return res.status(403).json({
-        error: "The RapidAPI application used by Streamora is not subscribed to YouTube v31. Subscribe to the exact YouTube v31 API with the same RapidAPI account/application as the configured key.",
+        error: "The RapidAPI application used by Streamora is not subscribed to YouTube v31. Check the subscription for the same RapidAPI app/key configured in Vercel.",
         code: "VIDEO_API_NOT_SUBSCRIBED",
       });
     }

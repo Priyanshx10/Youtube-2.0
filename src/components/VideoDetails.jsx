@@ -5,45 +5,102 @@ import { fetchFromAPI, getVideoApiErrorMessage } from "../utils/fetchFromAPI";
 import { Videos, Loader, LearningStudio } from "./";
 
 const COMPLETED_KEY = "streamora:completed-lessons";
-const readCompleted = () => { try { const value = JSON.parse(localStorage.getItem(COMPLETED_KEY) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } };
+const readCompleted = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem(COMPLETED_KEY) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
 const VideoDetails = () => {
   const [videoDetail, setVideoDetail] = useState(null);
   const [videos, setVideos] = useState(null);
   const [error, setError] = useState("");
   const [embedBlocked, setEmbedBlocked] = useState(false);
-  const [isCompleted, setIsCompleted] = useState(() => readCompleted().some(item => item.id === window.location.pathname.split("/").pop()));
+  const [isCompleted, setIsCompleted] = useState(() =>
+    readCompleted().some(item => item.id === window.location.pathname.split("/").pop())
+  );
   const playerRef = useRef(null);
   const { id } = useParams();
 
   useEffect(() => {
     let active = true;
-    setVideoDetail(null); setVideos(null); setError(""); setEmbedBlocked(false);
+    setVideoDetail(null);
+    setVideos(null);
+    setError("");
+    setEmbedBlocked(false);
     setIsCompleted(readCompleted().some(item => item.id === id));
-    Promise.all([
+
+    // The primary video and recommendations are independent resources. A
+    // recommendations outage must not make an otherwise valid video unusable.
+    Promise.allSettled([
       fetchFromAPI(`videos?part=snippet,statistics&id=${encodeURIComponent(id)}`),
       fetchFromAPI(`search?part=snippet&relatedToVideoId=${encodeURIComponent(id)}&type=video`)
-    ]).then(([detail, related]) => {
-      if (active) {
-        const loadedVideo = detail?.items?.[0];
-        if (loadedVideo?.snippet) {
-          const recent = (() => { try { const value = JSON.parse(localStorage.getItem("streamora:recently-watched") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })();
-          const lesson = { id, title: loadedVideo.snippet.title || "Video lesson", channel: loadedVideo.snippet.channelTitle || "Creator", thumbnail: loadedVideo.snippet.thumbnails?.high?.url || loadedVideo.snippet.thumbnails?.medium?.url || "", watchedAt: Date.now() };
-          localStorage.setItem("streamora:recently-watched", JSON.stringify([lesson, ...recent.filter(item => item.id !== id)].slice(0, 30)));
-          window.dispatchEvent(new Event("streamora:library-updated"));
-        }
-        setVideoDetail(loadedVideo || null);
-        setVideos(Array.isArray(related?.items) ? related.items : []);
+    ]).then(([detailResult, relatedResult]) => {
+      if (!active) return;
+
+      if (detailResult.status === "rejected") {
+        setError(getVideoApiErrorMessage(detailResult.reason, "This video couldn't be loaded. Please try again later."));
+        setVideos([]);
+        return;
       }
-    }).catch((requestError) => { if (active) setError(getVideoApiErrorMessage(requestError, "This video couldn't be loaded. Please try again later.")); });
+
+      const loadedVideo = detailResult.value?.items?.[0];
+      if (!loadedVideo?.snippet) {
+        setError("This video is unavailable or no longer accessible.");
+        setVideos([]);
+        return;
+      }
+
+      const recent = (() => {
+        try {
+          const value = JSON.parse(localStorage.getItem("streamora:recently-watched") || "[]");
+          return Array.isArray(value) ? value : [];
+        } catch {
+          return [];
+        }
+      })();
+      const lesson = {
+        id,
+        title: loadedVideo.snippet.title || "Video lesson",
+        channel: loadedVideo.snippet.channelTitle || "Creator",
+        thumbnail: loadedVideo.snippet.thumbnails?.high?.url || loadedVideo.snippet.thumbnails?.medium?.url || "",
+        watchedAt: Date.now()
+      };
+
+      try {
+        localStorage.setItem("streamora:recently-watched", JSON.stringify([lesson, ...recent.filter(item => item.id !== id)].slice(0, 30)));
+        window.dispatchEvent(new Event("streamora:library-updated"));
+      } catch {
+        // Video playback should remain available when browser storage is full or disabled.
+      }
+
+      setVideoDetail(loadedVideo);
+      setVideos(
+        relatedResult.status === "fulfilled" && Array.isArray(relatedResult.value?.items)
+          ? relatedResult.value.items
+          : []
+      );
+    });
+
     return () => { active = false; };
   }, [id]);
 
   const toggleCompleted = () => {
     const current = readCompleted();
-    const next = isCompleted ? current.filter(item => item.id !== id) : [{ id, title: videoDetail?.snippet?.title || "Completed lesson", completedAt: Date.now() }, ...current];
-    localStorage.setItem(COMPLETED_KEY, JSON.stringify(next));
-    setIsCompleted(!isCompleted);
-    window.dispatchEvent(new Event("streamora:library-updated"));
+    const next = isCompleted
+      ? current.filter(item => item.id !== id)
+      : [{ id, title: videoDetail?.snippet?.title || "Completed lesson", completedAt: Date.now() }, ...current];
+
+    try {
+      localStorage.setItem(COMPLETED_KEY, JSON.stringify(next));
+      setIsCompleted(!isCompleted);
+      window.dispatchEvent(new Event("streamora:library-updated"));
+    } catch {
+      setError("Your browser could not save this learning progress. Check available site storage and try again.");
+    }
   };
 
   if (error) return <div className="error-panel content-page" role="alert"><strong>Playback unavailable</strong><p>{error}</p><Link to="/" className="primary-link">Back to learning dashboard</Link></div>;
